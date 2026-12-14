@@ -65,28 +65,22 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--pink);outline-o
 <header><div class="hd">
 <h1>ထီနံပါတ်များ</h1>
 <p class="draw" id="draw"></p>
-<div class="pills"><span class="pill" id="days"></span><span class="pill" id="left"></span></div>
+<div class="pills"><span class="pill" id="days"></span><span class="pill" id="left"></span><span class="pill" id="upd"></span></div>
 </div></header>
 <main>
 <div class="tabs" id="tabs" hidden></div>
 <div class="sw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
 <input id="q" inputmode="numeric" placeholder="နံပါတ်ရှာပါ (ဥပမာ 0138)" aria-label="နံပါတ်ရှာရန်"></div>
 <div class="row"><div class="chips" id="chips" aria-label="ရှေ့ဂဏန်းနဲ့ စစ်ရန်"></div>
-<div class="seg"><button id="v1" class="on">နံပါတ်</button><button id="v2">ပုံ</button></div></div>
+</div>
 <div id="msg">ဖတ်နေသည်…</div>
 <div class="grid" id="g"></div><div class="empty" id="e" hidden>မတွေ့ပါ။ တခြားနံပါတ်နဲ့ ရှာကြည့်ပါ။</div>
 </main>
-<div id="m" role="dialog" aria-modal="true"><div id="mb">
-<div class="top"><span id="mn"></span><button class="ib" id="x" aria-label="ပိတ်ရန်">✕</button></div>
-<img id="mi" alt="ထီပုံ"><div id="md"></div>
-<div class="nav"><button class="ib" id="pv" aria-label="ရှေ့">‹</button><span id="pos"></span><button class="ib" id="cp">နံပါတ်ကူးမယ်</button><button class="ib" id="nx" aria-label="နောက်">›</button></div>
-</div></div>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const MM=['ဇန်နဝါရီ','ဖေဖော်ဝါရီ','မတ်','ဧပြီ','မေ','ဇွန်','ဇူလိုင်','ဩဂုတ်','စက်တင်ဘာ','အောက်တိုဘာ','နိုဝင်ဘာ','ဒီဇင်ဘာ'];
 let sheets=[],tab=-1,list=[],err='',view='num',digit='',cur=[],idx=0;
-function setImg(el,n){el.onerror=()=>{el.onerror=null;el.src='img/'+n+'.jpg'};el.src=n+'.jpg'}
 function sheetNums(i){if(i<0){const s=new Set();sheets.forEach(x=>x.numbers.forEach(n=>s.add(n)));return[...s].sort()}return(sheets[i]?sheets[i].numbers:[]).slice().sort()}
 function parseDate(t){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null}
 function fmtD(d){return d.getDate()+' '+MM[d.getMonth()]+' '+d.getFullYear()}
@@ -98,7 +92,6 @@ function header(){const ds=drawDates(),t=today0(),up=ds.filter(d=>d>=t);
  $('draw').textContent=(up.length?'ထီပွင့်မယ့်ရက် ':'နောက်ဆုံးထီပွင့်ရက် ')+(up.length?up:ds.slice(-1)).map(fmtD).join(' / ');
  const dd=up.length?Math.round((up[0]-t)/864e5):-1;
  $('days').hidden=false;$('days').textContent=dd>0?'ထီပွင့်ရန် '+dd+' ရက်လိုသေး':dd===0?'ဒီနေ့ ထီပွင့်ရက်':'ထီပွင့်ပြီးပါပြီ'}
-function drawOf(n){for(const sh of sheets)if(sh.numbers.includes(n)){const d=parseDate(sh.draw);if(d)return fmtD(d)}return ''}
 function drawTabs(){const t=$('tabs');t.innerHTML='';t.hidden=true;
  const mk=(label,i)=>{const b=document.createElement('button');b.className='tab'+(tab===i?' on':'');
   b.innerHTML='';b.append(label);const s=document.createElement('small');s.textContent=sheetNums(i).length;b.appendChild(s);
@@ -107,29 +100,14 @@ function drawTabs(){const t=$('tabs');t.innerHTML='';t.hidden=true;
 function filt(){const t=$('q').value.trim();return list.filter(n=>(!digit||n[0]===digit)&&(!t||n.includes(t)))}
 function draw(){
  list=sheetNums(tab);header();cur=filt();const g=$('g');g.innerHTML='';
- g.style.gridTemplateColumns=view==='img'?'repeat(auto-fill,minmax(230px,1fr))':'';
- cur.forEach((n,i)=>{const b=document.createElement('button');
-  if(view==='img'){b.className='g';const im=document.createElement('img');im.loading='lazy';im.alt='ထီ '+n;setImg(im,n);const s=document.createElement('span');s.textContent=n;b.append(im,s)}
-  else{b.className='t';b.textContent=n}
-  b.onclick=()=>open(i);g.appendChild(b)});
+ cur.forEach(n=>{const b=document.createElement('button');b.className='t';b.textContent=n;b.onclick=()=>copyNum(n,b);g.appendChild(b)});
  $('e').hidden=cur.length>0||!!err||!list.length;
  const m=$('msg');m.className=err?'err':'';
  m.textContent=err||(cur.length<list.length?'ရှာတွေ့တာ '+cur.length+' ရွက်':'ရောင်းမကုန်သေးတဲ့ ထီ '+list.length+' ရွက်');
  $('left').innerHTML='ကျန် <b>'+list.length+'</b> ရွက်';
 }
-function open(i){idx=i;show();$('m').classList.add('on')}
-function show(){const n=cur[idx];if(!n)return;$('mn').textContent=n;setImg($('mi'),n);$('pos').textContent=(idx+1)+' / '+cur.length;{const d=drawOf(n);$('md').textContent=d?'ထီပွင့်ရက် '+d:''}$('cp').textContent='နံပါတ်ကူးမယ်'}
-function step(d){if(!cur.length)return;idx=(idx+d+cur.length)%cur.length;show()}
-function close(){$('m').classList.remove('on')}
-$('x').onclick=close;$('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);
-$('m').onclick=e=>{if(e.target.id==='m')close()};
-$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur[idx]);$('cp').textContent='ကူးပြီးပါပြီ'}catch(e){$('cp').textContent='ကူးမရပါ'}};
-document.addEventListener('keydown',e=>{if(!$('m').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-let sx=0;$('mi').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
-$('mi').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)step(d<0?1:-1)});
+let tm;async function copyNum(n,btn){try{await navigator.clipboard.writeText(n);const o=btn.textContent;btn.textContent='ကူးပြီး ✓';clearTimeout(tm);tm=setTimeout(()=>{btn.textContent=o},900)}catch(e){}}
 $('q').oninput=draw;
-$('v1').onclick=()=>{view='num';$('v1').className='on';$('v2').className='';draw()};
-$('v2').onclick=()=>{view='img';$('v2').className='on';$('v1').className='';draw()};
 ['အားလုံး',...'0123456789'].forEach((c,i)=>{const b=document.createElement('button');b.className='chip'+(i?'':' on');b.textContent=c;
  b.onclick=()=>{digit=i?c:'';[...$('chips').children].forEach(x=>x.classList.remove('on'));b.classList.add('on');draw()};$('chips').appendChild(b)});
 function apply(d){
@@ -137,15 +115,17 @@ function apply(d){
  if(!sh)throw new Error('Sheet က မမျှော်လင့်တဲ့ အဖြေပြန်လာတယ်');
  const keep=sheets[tab]&&sheets[tab].name;
  sheets=sh;const k=sheets.findIndex(s=>s.name===keep);if(tab>=0)tab=k>=0?k:0;if(tab>=sheets.length)tab=0;
- err=sheets.some(s=>s.numbers.length)?'':'ထီကုန်ပါပြီ';drawTabs();draw()}
+ err=sheets.some(s=>s.numbers.length)?'':'Sheet ထဲမှာ ပြစရာနံပါတ် မရှိပါ';drawTabs();draw()}
 async function load(){
  if(typeof API_URL==='undefined'||API_URL.indexOf('http')!==0){err='config.js ထဲမှာ API_URL မရှိသေးပါ။ Web App URL ထည့်ပါ။';draw();return}
  try{const r=await fetch(API_URL);if(!r.ok)throw new Error('HTTP '+r.status);
-  const d=await r.json();apply(d);
+  const d=await r.json();apply(d);stamp();
   try{localStorage.setItem('cache2',JSON.stringify(d))}catch(e){}}
  catch(e){err='ဖတ်မရပါ: '+e.message+' (Web App ကို Who has access: Anyone နဲ့ deploy လုပ်ထားလား စစ်ပါ)';
   try{const c=JSON.parse(localStorage.getItem('cache2')||'null');if(c){apply(c);err=''}}catch(x){}
   draw()}}
 try{const c=JSON.parse(localStorage.getItem('cache2')||'null');if(c)apply(c)}catch(e){}
+function stamp(){const n=new Date(),p=x=>String(x).padStart(2,'0');
+ $('upd').textContent='Update '+p(n.getDate())+'/'+p(n.getMonth()+1)+'/'+n.getFullYear()+' '+p(n.getHours())+':'+p(n.getMinutes())}
 load();setInterval(load,60000);
 </script></body></html>
