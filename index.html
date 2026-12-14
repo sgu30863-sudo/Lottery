@@ -61,11 +61,14 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--pink);outline-o
 .tab{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:12px;font:700 15px system-ui,"Noto Sans Myanmar",sans-serif;cursor:pointer}
 .tab small{font-weight:600;color:var(--mut);margin-left:6px}
 .tab.on{background:var(--pink);border-color:var(--pink);color:#fff}.tab.on small{color:#ffe3f0}
+#rs{display:inline-block;margin-top:12px;padding:9px 16px;border-radius:12px;background:#ffe66b;color:#5a1a3a;font-weight:800;text-decoration:none}
+#rs[hidden]{display:none}
 </style></head><body>
 <header><div class="hd">
 <h1>ထီနံပါတ်များ</h1>
 <p class="draw" id="draw"></p>
 <div class="pills"><span class="pill" id="days"></span><span class="pill" id="left"></span><span class="pill" id="upd"></span></div>
+<a id="rs" href="https://www.glo.or.th" target="_blank" rel="noopener" hidden>🏆 ထိုင်းထီ ပေါက်စဉ် ကြည့်ရန် ›</a>
 </div></header>
 <main>
 <div class="tabs" id="tabs" hidden></div>
@@ -86,7 +89,10 @@ function parseDate(t){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t||'');return m?ne
 function fmtD(d){return d.getDate()+' '+MM[d.getMonth()]+' '+d.getFullYear()}
 function today0(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
 function drawDates(){const seen=new Set(),out=[];sheets.forEach(sh=>{const d=parseDate(sh.draw);if(d&&!seen.has(+d)){seen.add(+d);out.push(d)}});return out.sort((x,y)=>x-y)}
-function header(){const ds=drawDates(),t=today0(),up=ds.filter(d=>d>=t);
+function showResult(){const now=Date.now(),p=x=>String(x).padStart(2,'0');
+ const on=drawDates().some(d=>now>=new Date(d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T14:00:00+07:00').getTime()&&now<new Date(d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T14:00:00+07:00').getTime()+7*864e5);
+ $('rs').hidden=!on}
+function header(){showResult();const ds=drawDates(),t=today0(),up=ds.filter(d=>d>=t);
  if(!ds.length){$('draw').hidden=true;$('days').hidden=true;return}
  $('draw').hidden=false;
  $('draw').textContent=(up.length?'ထီပွင့်မယ့်ရက် ':'နောက်ဆုံးထီပွင့်ရက် ')+(up.length?up:ds.slice(-1)).map(fmtD).join(' / ');
