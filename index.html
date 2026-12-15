@@ -75,10 +75,16 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--pink);outline-o
 <div class="sw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
 <input id="q" inputmode="numeric" placeholder="နံပါတ်ရှာပါ (ဥပမာ 0138)" aria-label="နံပါတ်ရှာရန်"></div>
 <div class="row"><div class="chips" id="chips" aria-label="ရှေ့ဂဏန်းနဲ့ စစ်ရန်"></div>
+<div class="seg"><button id="v1" class="on">နံပါတ်</button><button id="v2">ပုံ</button></div>
 </div>
 <div id="msg">ဖတ်နေသည်…</div>
 <div class="grid" id="g"></div><div class="empty" id="e" hidden>မတွေ့ပါ။ တခြားနံပါတ်နဲ့ ရှာကြည့်ပါ။</div>
 </main>
+<div id="m" role="dialog" aria-modal="true"><div id="mb">
+<div class="top"><span id="mn"></span><button class="ib" id="x" aria-label="ပိတ်ရန်">✕</button></div>
+<img id="mi" alt="ထီပုံ"><div id="md"></div>
+<div class="nav"><button class="ib" id="pv" aria-label="ရှေ့">‹</button><span id="pos"></span><button class="ib" id="cp">နံပါတ်ကူးမယ်</button><button class="ib" id="nx" aria-label="နောက်">›</button></div>
+</div></div>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -106,13 +112,30 @@ function drawTabs(){const t=$('tabs');t.innerHTML='';t.hidden=true;
 function filt(){const t=$('q').value.trim();return list.filter(n=>(!digit||n[0]===digit)&&(!t||n.includes(t)))}
 function draw(){
  list=sheetNums(tab);header();cur=filt();const g=$('g');g.innerHTML='';
- cur.forEach(n=>{const b=document.createElement('button');b.className='t';b.textContent=n;b.onclick=()=>copyNum(n,b);g.appendChild(b)});
+ g.style.gridTemplateColumns=view==='img'?'repeat(auto-fill,minmax(230px,1fr))':'';
+ cur.forEach((n,i)=>{const b=document.createElement('button');
+  if(view==='img'){b.className='g';const im=document.createElement('img');im.loading='lazy';im.alt='ထီ '+n;setImg(im,n);const sp=document.createElement('span');sp.textContent=n;b.append(im,sp)}
+  else{b.className='t';b.textContent=n}
+  b.onclick=()=>open(i);g.appendChild(b)});
  $('e').hidden=cur.length>0||!!err||!list.length;
  const m=$('msg');m.className=err?'err':'';
  m.textContent=err||(cur.length<list.length?'ရှာတွေ့တာ '+cur.length+' ရွက်':'ရောင်းမကုန်သေးတဲ့ ထီ '+list.length+' ရွက်');
  $('left').innerHTML='ကျန် <b>'+list.length+'</b> ရွက်';
 }
-let tm;async function copyNum(n,btn){try{await navigator.clipboard.writeText(n);const o=btn.textContent;btn.textContent='ကူးပြီး ✓';clearTimeout(tm);tm=setTimeout(()=>{btn.textContent=o},900)}catch(e){}}
+function setImg(el,n){el.onerror=()=>{el.onerror=null;el.src='img/'+n+'.jpg'};el.src=n+'.jpg'}
+function drawOf(n){for(const sh of sheets)if(sh.numbers.includes(n)){const d=parseDate(sh.draw);if(d)return fmtD(d)}return ''}
+function open(i){idx=i;show();$('m').classList.add('on')}
+function show(){const n=cur[idx];if(!n)return;$('mn').textContent=n;setImg($('mi'),n);$('pos').textContent=(idx+1)+' / '+cur.length;$('cp').textContent='နံပါတ်ကူးမယ်';const d=drawOf(n);$('md').textContent=d?'ထီပွင့်ရက် '+d:''}
+function step(d){if(!cur.length)return;idx=(idx+d+cur.length)%cur.length;show()}
+function close(){$('m').classList.remove('on')}
+$('x').onclick=close;$('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);
+$('m').onclick=e=>{if(e.target.id==='m')close()};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur[idx]);$('cp').textContent='ကူးပြီးပါပြီ'}catch(e){$('cp').textContent='ကူးမရပါ'}};
+document.addEventListener('keydown',e=>{if(!$('m').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+let sx=0;$('mi').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('mi').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)step(d<0?1:-1)});
+$('v1').onclick=()=>{view='num';$('v1').className='on';$('v2').className='';draw()};
+$('v2').onclick=()=>{view='img';$('v2').className='on';$('v1').className='';draw()};
 $('q').oninput=draw;
 ['အားလုံး',...'0123456789'].forEach((c,i)=>{const b=document.createElement('button');b.className='chip'+(i?'':' on');b.textContent=c;
  b.onclick=()=>{digit=i?c:'';[...$('chips').children].forEach(x=>x.classList.remove('on'));b.classList.add('on');draw()};$('chips').appendChild(b)});
